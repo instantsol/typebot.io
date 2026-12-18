@@ -105,11 +105,11 @@ export const queueJoin = createAction({
           },
         },
         parseInitFunction: ({ options, variables, credentials }) => {
-          const { baseUrl } = credentials
+          const { baseBotUrl } = credentials
           const hash = variables
             .list()
             .find((v) => v.name === 'is_contactid')?.value
-          const url = `${baseUrl}/builder_chat/${hash}/`
+          const url = `${baseBotUrl}/builder_chat/${hash}/`
           return {
             args: {},
             content: `

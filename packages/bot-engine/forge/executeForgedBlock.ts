@@ -1,3 +1,4 @@
+import { env } from '@typebot.io/env'
 import { VariableStore, LogsStore } from '@typebot.io/forge'
 import { forgedBlocks } from '@typebot.io/forge-repository/definitions'
 import { ForgedBlock } from '@typebot.io/forge-repository/types'
@@ -40,6 +41,12 @@ const getKwikPlatform = (typebot: TypebotInSession): string | undefined =>
 
 const isKwikWatcherSupportedPlatform = (platform?: string): boolean =>
   !platform || platform.toUpperCase() === 'INSTANTCHAT'
+
+// Credentials saved before baseBotUrl existed don't have it
+const withBaseBotUrlFallback = (credentials: { baseBotUrl?: string }) => ({
+  ...credentials,
+  baseBotUrl: credentials.baseBotUrl || env.NEXT_PUBLIC_VIEWER_URL[0],
+})
 
 export const executeForgedBlock = async (
   state: SessionState,
@@ -139,9 +146,13 @@ export const executeForgedBlock = async (
       logs.push(log)
     },
   }
-  const credentialsData = credentials
+  const decryptedCredentials = credentials
     ? await decrypt(credentials.data, credentials.iv)
     : undefined
+  const credentialsData =
+    block.type === 'instantchat' && decryptedCredentials
+      ? withBaseBotUrlFallback(decryptedCredentials)
+      : decryptedCredentials
 
   const parsedOptions = deepParseVariables(
     state.typebotsQueue[0].typebot.variables,

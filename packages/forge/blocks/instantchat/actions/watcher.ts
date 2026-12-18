@@ -22,11 +22,11 @@ export const watcher = createAction({
           },
         },
         parseInitFunction: ({ options, variables, credentials }) => {
-          const { baseUrl } = credentials
+          const { baseBotUrl } = credentials
           const hash = variables
             .list()
             .find((v) => v.name === 'is_contactid')?.value
-          const domain = new URL(baseUrl).hostname
+          const domain = new URL(baseBotUrl).hostname
           const socketURL = `wss://${domain}/chat/ws/chat/${hash}/`
           const iframeURL = `https://${domain}/builder_chat/${hash}/`
           return {

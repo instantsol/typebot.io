@@ -9,6 +9,13 @@ export const baseOptions = option.object({
     withVariableButton: false,
     isRequired: true,
   }),
+  baseBotUrl: option.string.layout({
+    accordion: 'Customize provider',
+    label: 'Base Bot URL',
+    defaultValue: '',
+    withVariableButton: false,
+    isRequired: false,
+  }),
   wsKey: option.string.layout({
     accordion: 'Customize provider',
     label: 'Webservice key',

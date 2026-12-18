@@ -5,6 +5,7 @@ import { createInstantVariables } from '@/features/typebot/api/autocreatevariabl
 
 interface Credentials {
   baseUrl: string
+  baseBotUrl?: string
   accountcode: string
   enterpriseId?: string
   wsKey?: string
@@ -37,6 +38,7 @@ const compareTokens = function (cc: Credentials, nc: Credentials) {
 const credentialsAreDifferent = function (cc: Credentials, nc: Credentials) {
   return (
     cc.baseUrl != nc.baseUrl ||
+    cc.baseBotUrl != nc.baseBotUrl ||
     cc.accountcode != nc.accountcode ||
     cc.wsKey != nc.wsKey ||
     cc.cortexUrl != nc.cortexUrl ||
@@ -119,6 +121,7 @@ export const createInstantProviderCredentials = async (
     const [host, acc] = userEmail.split('@')
     const accountcode = acc.split('.')[0]
     const baseUrl = 'https://' + host
+    const baseBotUrl = 'https://bot.' + host
     const url = `${baseUrl}/ivci/webhook/accountcode_info/${accountcode}`
     const response = await fetch(url, { method: 'GET' })
     if (response.status < 300 && response.status >= 200) {
@@ -126,6 +129,7 @@ export const createInstantProviderCredentials = async (
       const data = {
         ...info,
         baseUrl,
+        baseBotUrl,
         accountcode,
       }
 
@@ -140,6 +144,7 @@ export const createInstantProviderCredentials = async (
       createCredential({
         data: {
           baseUrl,
+          baseBotUrl,
           accountcode,
         },
         type: 'instantchat',

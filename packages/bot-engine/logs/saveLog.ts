@@ -5,23 +5,31 @@ import {
   isResultStoppedByErrorLoop,
 } from './errorLoopGuard'
 
-export const notifyTypebotErrorLog = async (log: {
-  id: string
-  createdAt: Date
-  resultId: string
-  status: string
-  description: string
-  details: string | null
-}) => {
+export const notifyTypebotErrorLog = async (
+  log: {
+    id: string
+    createdAt: Date
+    resultId: string
+    status: string
+    description: string
+    details: string | null
+  },
+  opts: { sessionId?: string; email?: boolean } = {}
+) => {
   let typebotId: string | null = null
   let typebotName: string | null = null
+  let sessionId: string | null = opts.sessionId ?? null
   try {
     const result = await prisma.result.findUnique({
       where: { id: log.resultId },
-      select: { typebot: { select: { id: true, name: true } } },
+      select: {
+        lastChatSessionId: true,
+        typebot: { select: { id: true, name: true } },
+      },
     })
     typebotId = result?.typebot?.id ?? null
     typebotName = result?.typebot?.name ?? null
+    sessionId = sessionId ?? result?.lastChatSessionId ?? null
   } catch (err) {
     console.warn('Failed to fetch typebot info for error log:', err)
   }
@@ -38,6 +46,8 @@ export const notifyTypebotErrorLog = async (log: {
       status: log.status,
       description: log.description,
       details: log.details,
+      sessionId,
+      email: opts.email ?? true,
     }),
   }).catch((err: unknown) => {
     console.warn('Failed to notify Kwik CI about Typebot error log:', err)
@@ -77,16 +87,23 @@ export const saveLog = async ({
   })
 
   if (status === 'error') {
-    const shouldSkipNotification = shouldSkipErrorLogNotification(log)
+    // Every saved error log is sent to Kwik CI (it is registered in the chat
+    // CDR); `email` only controls whether the admin email is sent.
+    const shouldSkipEmail = shouldSkipErrorLogNotification(log)
     const enforcement = await enforceErrorLoopLimit({ resultId, sessionId })
     if (enforcement.status === 'stopped') {
-      notifyTypebotErrorLog(enforcement.stopLog).catch(() => {})
+      notifyTypebotErrorLog(log, { sessionId, email: false }).catch(() => {})
+      notifyTypebotErrorLog(enforcement.stopLog, { sessionId }).catch(() => {})
       return log
     }
-    if (enforcement.status === 'alreadyStopped') return log
-    if (shouldSkipNotification) return log
+    if (enforcement.status === 'alreadyStopped') {
+      notifyTypebotErrorLog(log, { sessionId, email: false }).catch(() => {})
+      return log
+    }
 
-    notifyTypebotErrorLog(log).catch(() => {})
+    notifyTypebotErrorLog(log, { sessionId, email: !shouldSkipEmail }).catch(
+      () => {}
+    )
   }
 
   return log

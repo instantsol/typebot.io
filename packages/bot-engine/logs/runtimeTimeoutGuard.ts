@@ -52,7 +52,7 @@ export const stopResultOnRuntimeTimeout = async ({
   await stopResultAndDeleteSessions({ resultId, sessionId })
 
   if (stopLogResult?.wasCreated)
-    notifyTypebotErrorLog(stopLogResult.log).catch(() => {})
+    notifyTypebotErrorLog(stopLogResult.log, { sessionId }).catch(() => {})
 
   return true
 }

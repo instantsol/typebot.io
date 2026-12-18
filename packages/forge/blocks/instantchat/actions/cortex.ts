@@ -180,7 +180,7 @@ export const cortex = createAction({
           },
         },
         parseInitFunction: ({ options, variables, credentials }) => {
-          const { baseUrl } = credentials
+          const { baseBotUrl } = credentials
 
           const initialMessage = options.initialMessage
             ? options.initialMessage
@@ -210,7 +210,7 @@ export const cortex = createAction({
             id_cliente: id_cliente.toString(),
           })
 
-          const url = `${baseUrl}/builder_chat/${hash}?${params.toString()}`
+          const url = `${baseBotUrl}/builder_chat/${hash}?${params.toString()}`
           return {
             args: {},
             content: `
