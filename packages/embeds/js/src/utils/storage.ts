@@ -1,4 +1,5 @@
 import { StartChatResponse } from '@typebot.io/schemas/features/chat/schema'
+import { reportError } from './reportError'
 import { defaultSettings } from '@typebot.io/schemas/features/typebot/settings/constants'
 
 const storageResultIdKey = 'resultId'
@@ -38,11 +39,36 @@ export const getInitialChatReplyFromStorage = (
       sessionStorage.getItem(`typebot-${typebotId}-initialChatReply`) ??
       localStorage.getItem(`typebot-${typebotId}-initialChatReply`)
     if (!rawInitialChatReply) return
-    return JSON.parse(rawInitialChatReply) as StartChatResponse
-  } catch {
-    /* empty */
+    const initialChatReply = JSON.parse(
+      rawInitialChatReply
+    ) as StartChatResponse
+    if (
+      !initialChatReply?.typebot?.settings ||
+      !initialChatReply.typebot.theme ||
+      !Array.isArray(initialChatReply.messages) ||
+      !areSavedChunksValid(typebotId)
+    )
+      throw new Error('Saved chat has an unexpected shape')
+    return initialChatReply
+  } catch (error) {
+    // Drop the whole saved chat: a partial one would not match the session
+    reportError('storage', error)
+    wipeExistingChatStateInStorage(typebotId)
   }
 }
+
+const areSavedChunksValid = (typebotId: string) => {
+  const key = `typebot-${typebotId}-chatChunks`
+  const rawChunks = sessionStorage.getItem(key) ?? localStorage.getItem(key)
+  if (!rawChunks) return true
+  const chunks = JSON.parse(rawChunks)
+  return (
+    Array.isArray(chunks) &&
+    chunks.length > 0 &&
+    chunks.every((chunk) => Array.isArray(chunk?.messages))
+  )
+}
+
 export const setInitialChatReplyInStorage = (
   initialChatReply: StartChatResponse,
   {
@@ -96,10 +122,23 @@ export const parseRememberUserStorage = (
     : localStorage
 
 export const wipeExistingChatStateInStorage = (typebotId: string) => {
-  Object.keys(localStorage).forEach((key) => {
-    if (key.startsWith(`typebot-${typebotId}`)) localStorage.removeItem(key)
-  })
-  Object.keys(sessionStorage).forEach((key) => {
-    if (key.startsWith(`typebot-${typebotId}`)) sessionStorage.removeItem(key)
-  })
+  try {
+    Object.keys(localStorage).forEach((key) => {
+      if (key.startsWith(`typebot-${typebotId}`)) localStorage.removeItem(key)
+    })
+    Object.keys(sessionStorage).forEach((key) => {
+      if (key.startsWith(`typebot-${typebotId}`)) sessionStorage.removeItem(key)
+    })
+  } catch {
+    /* empty */
+  }
+}
+
+export const removeResultFromStorage = (typebotId: string) => {
+  try {
+    sessionStorage.removeItem(`${storageResultIdKey}-${typebotId}`)
+    localStorage.removeItem(`${storageResultIdKey}-${typebotId}`)
+  } catch {
+    /* empty */
+  }
 }

@@ -1,29 +1,27 @@
 import { CodeEditor } from '@/components/inputs/CodeEditor'
 import { useTypebot } from '@/features/editor/providers/TypebotProvider'
 import { PopupProps } from '@typebot.io/nextjs'
-import parserBabel from 'prettier/parser-babel'
-import prettier from 'prettier/standalone'
-import { parseReactPopupProps } from '../../snippetParsers'
+import {
+  parseApiHostValue,
+  parseInitPopupCode,
+  parseReactComponentCode,
+} from '../../snippetParsers'
 
 export const ReactPopupSnippet = ({
   autoShowDelay,
 }: Pick<PopupProps, 'autoShowDelay'>) => {
   const { typebot } = useTypebot()
 
-  const snippet = prettier.format(
-    `import { Popup } from "@typebot.io/react";
-
-      const App = () => {
-        return <Popup ${parseReactPopupProps({
-          typebot: typebot?.publicId ?? '',
-          autoShowDelay,
-        })}/>;
-      }`,
-    {
-      parser: 'babel',
-      plugins: [parserBabel],
-    }
-  )
+  const snippet = parseReactComponentCode({
+    componentName: 'TypebotPopup',
+    initCode: parseInitPopupCode({
+      typebot: typebot?.publicId ?? '',
+      apiHost: parseApiHostValue(typebot?.customDomain),
+      autoShowDelay,
+    }),
+    jsx: 'null',
+    elementToRemove: 'typebot-popup',
+  })
 
   return <CodeEditor value={snippet} lang="javascript" isReadOnly />
 }

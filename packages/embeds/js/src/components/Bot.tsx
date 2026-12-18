@@ -3,6 +3,7 @@ import {
   createEffect,
   createMemo,
   createSignal,
+  ErrorBoundary,
   onCleanup,
   onMount,
   Show,
@@ -13,9 +14,16 @@ import { ConversationContainer } from './ConversationContainer'
 import { setIsMobile } from '@/utils/isMobileSignal'
 import { BotContext, OutgoingLog } from '@/types'
 import { ErrorMessage } from './ErrorMessage'
+import { CrashMessage } from './CrashMessage'
+import {
+  installGlobalErrorHandlers,
+  reportError,
+  setErrorReportContext,
+} from '@/utils/reportError'
 import {
   getExistingResultIdFromStorage,
   getInitialChatReplyFromStorage,
+  removeResultFromStorage,
   setInitialChatReplyInStorage,
   setResultInStorage,
   wipeExistingChatStateInStorage,
@@ -73,6 +81,7 @@ export const Bot = (props: BotProps & { class?: string }) => {
   const [customCss, setCustomCss] = createSignal('')
   const [isInitialized, setIsInitialized] = createSignal(false)
   const [error, setError] = createSignal<Error | undefined>()
+  const [hasCrashed, setHasCrashed] = createSignal(false)
 
   const initializeBot = async () => {
     if (props.font) injectFont(props.font)
@@ -87,6 +96,13 @@ export const Bot = (props: BotProps & { class?: string }) => {
       typeof props.typebot === 'string' ? props.typebot : undefined
     const isPreview =
       typeof props.typebot !== 'string' || (props.isPreview ?? false)
+    setErrorReportContext({
+      apiHost: props.apiHost,
+      typebotId: typebotIdFromProps,
+      sessionId: undefined,
+      isPreview,
+    })
+    installGlobalErrorHandlers()
     const resultIdInStorage = getExistingResultIdFromStorage(typebotIdFromProps)
     const { data, error } = await startChatQuery({
       stripeRedirectStatus: urlParams.get('redirect_status') ?? undefined,
@@ -101,6 +117,10 @@ export const Bot = (props: BotProps & { class?: string }) => {
       startFrom: props.startFrom,
       sessionId: props.sessionId,
     })
+    if (error)
+      reportError('start-chat', error, {
+        status: error instanceof HTTPError ? error.response.status : undefined,
+      })
     if (error instanceof HTTPError) {
       if (isPreview) {
         return setError(
@@ -129,7 +149,6 @@ export const Bot = (props: BotProps & { class?: string }) => {
 
     if (!data) {
       if (error) {
-        console.error(error)
         if (isPreview) {
           return setError(
             new Error(`Error! Could not reach server. Check your connection.`, {
@@ -142,6 +161,8 @@ export const Bot = (props: BotProps & { class?: string }) => {
         new Error('Error! Could not reach server. Check your connection.')
       )
     }
+
+    setErrorReportContext({ sessionId: data.sessionId })
 
     if (
       data.resultId &&
@@ -180,9 +201,27 @@ export const Bot = (props: BotProps & { class?: string }) => {
     setCustomCss(data.typebot.theme.customCss ?? '')
   }
 
+  const startBot = () => {
+    initializeBot().catch((error) => {
+      reportError('init', error)
+      setHasCrashed(true)
+    })
+  }
+
+  const restartBot = () => {
+    const typebotId = initialChatReply()?.typebot?.id
+    if (typebotId) wipeExistingChatStateInStorage(typebotId)
+    if (typeof props.typebot === 'string')
+      removeResultFromStorage(props.typebot)
+    setInitialChatReply(undefined)
+    setError(undefined)
+    setHasCrashed(false)
+    setIsInitialized(false)
+  }
+
   createEffect(() => {
     if (isNotDefined(props.typebot) || isInitialized()) return
-    initializeBot().then()
+    startBot()
   })
 
   createEffect(() => {
@@ -194,7 +233,7 @@ export const Bot = (props: BotProps & { class?: string }) => {
       !initialChatReply()?.typebot.theme.general?.progressBar?.isEnabled
     ) {
       setIsInitialized(false)
-      initializeBot().then()
+      startBot()
     }
   })
 
@@ -209,50 +248,69 @@ export const Bot = (props: BotProps & { class?: string }) => {
       <Show when={error()} keyed>
         {(error) => <ErrorMessage error={error} />}
       </Show>
-      <Show when={initialChatReply()} keyed>
-        {(initialChatReply) => (
-          <BotContent
-            class={props.class}
-            initialChatReply={{
-              ...initialChatReply,
-              typebot: {
-                ...initialChatReply.typebot,
-                settings:
-                  typeof props.typebot === 'string'
-                    ? initialChatReply.typebot?.settings
-                    : props.typebot?.settings,
-                theme:
-                  typeof props.typebot === 'string'
-                    ? initialChatReply.typebot?.theme
-                    : props.typebot?.theme,
-              },
-            }}
-            context={{
-              apiHost: props.apiHost,
-              isPreview:
-                typeof props.typebot !== 'string' || (props.isPreview ?? false),
-              resultId: initialChatReply.resultId,
-              sessionId: initialChatReply.sessionId,
-              typebot: initialChatReply.typebot,
-              storage:
-                initialChatReply.typebot.settings.general?.rememberUser
-                  ?.isEnabled &&
-                !(
-                  typeof props.typebot !== 'string' ||
-                  (props.isPreview ?? false)
-                )
-                  ? initialChatReply.typebot.settings.general?.rememberUser
-                      ?.storage ?? defaultSettings.general.rememberUser.storage
-                  : undefined,
-            }}
-            progressBarRef={props.progressBarRef}
-            onNewInputBlock={props.onNewInputBlock}
-            onNewLogs={props.onNewLogs}
-            onAnswer={props.onAnswer}
-            onEnd={props.onEnd}
-          />
-        )}
+      <Show when={hasCrashed()}>
+        <CrashMessage onRestart={restartBot} />
       </Show>
+      <ErrorBoundary
+        fallback={(error, reset) => {
+          reportError('render', error)
+          return (
+            <CrashMessage
+              onRestart={() => {
+                restartBot()
+                reset()
+              }}
+            />
+          )
+        }}
+      >
+        <Show when={initialChatReply()} keyed>
+          {(initialChatReply) => (
+            <BotContent
+              class={props.class}
+              initialChatReply={{
+                ...initialChatReply,
+                typebot: {
+                  ...initialChatReply.typebot,
+                  settings:
+                    typeof props.typebot === 'string'
+                      ? initialChatReply.typebot?.settings
+                      : props.typebot?.settings,
+                  theme:
+                    typeof props.typebot === 'string'
+                      ? initialChatReply.typebot?.theme
+                      : props.typebot?.theme,
+                },
+              }}
+              context={{
+                apiHost: props.apiHost,
+                isPreview:
+                  typeof props.typebot !== 'string' ||
+                  (props.isPreview ?? false),
+                resultId: initialChatReply.resultId,
+                sessionId: initialChatReply.sessionId,
+                typebot: initialChatReply.typebot,
+                storage:
+                  initialChatReply.typebot.settings.general?.rememberUser
+                    ?.isEnabled &&
+                  !(
+                    typeof props.typebot !== 'string' ||
+                    (props.isPreview ?? false)
+                  )
+                    ? initialChatReply.typebot.settings.general?.rememberUser
+                        ?.storage ??
+                      defaultSettings.general.rememberUser.storage
+                    : undefined,
+              }}
+              progressBarRef={props.progressBarRef}
+              onNewInputBlock={props.onNewInputBlock}
+              onNewLogs={props.onNewLogs}
+              onAnswer={props.onAnswer}
+              onEnd={props.onEnd}
+            />
+          )}
+        </Show>
+      </ErrorBoundary>
     </>
   )
 }

@@ -3,20 +3,19 @@ import { WordpressPopupInstructions } from './WordpressPopupInstructions'
 import { WordpressStandardInstructions } from './WordpressStandardInstructions'
 
 type Props = {
-  publicId: string
   type: 'standard' | 'popup' | 'bubble'
 }
 
-export const WordpressInstructions = ({ publicId, type }: Props) => {
+export const WordpressInstructions = ({ type }: Props) => {
   switch (type) {
     case 'standard': {
-      return <WordpressStandardInstructions publicId={publicId} />
+      return <WordpressStandardInstructions />
     }
     case 'popup': {
-      return <WordpressPopupInstructions publicId={publicId} />
+      return <WordpressPopupInstructions />
     }
     case 'bubble': {
-      return <WordpressBubbleInstructions publicId={publicId} />
+      return <WordpressBubbleInstructions />
     }
   }
 }

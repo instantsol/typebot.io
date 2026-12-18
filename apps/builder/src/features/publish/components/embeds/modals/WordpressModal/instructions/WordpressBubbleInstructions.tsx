@@ -1,29 +1,14 @@
-import { CodeEditor } from '@/components/inputs/CodeEditor'
-import { ExternalLinkIcon } from '@/components/icons'
 import { useTypebot } from '@/features/editor/providers/TypebotProvider'
-import {
-  OrderedList,
-  ListItem,
-  useColorModeValue,
-  Link,
-  Stack,
-  Text,
-  Code,
-} from '@chakra-ui/react'
+import { OrderedList, ListItem, Stack, Text, Code } from '@chakra-ui/react'
 import { BubbleProps } from '@typebot.io/nextjs'
 import { useState } from 'react'
 import { BubbleSettings } from '../../../settings/BubbleSettings/BubbleSettings'
-import { parseApiHostValue, parseInitBubbleCode } from '../../../snippetParsers'
+import { JavascriptBubbleSnippet } from '../../Javascript/JavascriptBubbleSnippet'
 import { parseDefaultBubbleTheme } from '../../Javascript/instructions/JavascriptBubbleInstructions'
-import packageJson from '../../../../../../../../../../packages/embeds/js/package.json'
-import { isCloudProdInstance } from '@/helpers/isCloudProdInstance'
+import { WordpressFooterInstructions } from './WordpressFooterInstructions'
+import { WordpressPluginWarning } from './WordpressPluginWarning'
 
-const typebotCloudLibraryVersion = '0.2'
-
-type Props = {
-  publicId: string
-}
-export const WordpressBubbleInstructions = ({ publicId }: Props) => {
+export const WordpressBubbleInstructions = () => {
   const { typebot } = useTypebot()
 
   const [theme, setTheme] = useState<BubbleProps['theme']>(
@@ -32,38 +17,13 @@ export const WordpressBubbleInstructions = ({ publicId }: Props) => {
   const [previewMessage, setPreviewMessage] =
     useState<BubbleProps['previewMessage']>()
 
-  const initCode = parseInitBubbleCode({
-    typebot: publicId,
-    apiHost: parseApiHostValue(typebot?.customDomain),
-    theme: {
-      ...theme,
-      chatWindow: {
-        backgroundColor: typebot?.theme.general?.background?.content ?? '#fff',
-      },
-    },
-    previewMessage,
-  })
-
   return (
     <OrderedList spacing={4} pl={5}>
       <ListItem>
-        Install{' '}
-        <Link
-          href="https://wordpress.org/plugins/typebot/"
-          isExternal
-          color={useColorModeValue('blue.500', 'blue.300')}
-        >
-          the official Typebot WordPress plugin
-          <ExternalLinkIcon mx="2px" />
-        </Link>
+        <WordpressPluginWarning />
       </ListItem>
       <ListItem>
-        Set <Code>Library version</Code> to{' '}
-        <Code>
-          {isCloudProdInstance()
-            ? typebotCloudLibraryVersion
-            : packageJson.version}
-        </Code>
+        <WordpressFooterInstructions />
       </ListItem>
       <ListItem>
         <Stack spacing={4}>
@@ -77,10 +37,12 @@ export const WordpressBubbleInstructions = ({ publicId }: Props) => {
             onThemeChange={setTheme}
           />
           <Text>
-            You can now place the following code snippet in the Typebot panel in
-            your WordPress admin:
+            Paste the following code snippet in the <Code>Footer</Code> field:
           </Text>
-          <CodeEditor value={initCode} lang="javascript" isReadOnly />
+          <JavascriptBubbleSnippet
+            theme={theme}
+            previewMessage={previewMessage}
+          />
         </Stack>
       </ListItem>
     </OrderedList>
