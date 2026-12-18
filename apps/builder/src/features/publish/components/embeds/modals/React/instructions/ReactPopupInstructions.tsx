@@ -1,7 +1,6 @@
-import { ListItem, OrderedList, Stack, Text } from '@chakra-ui/react'
+import { Code, ListItem, OrderedList, Stack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
 import { PopupSettings } from '../../../settings/PopupSettings'
-import { InstallReactPackageSnippet } from '../InstallReactPackageSnippet'
 import { ReactPopupSnippet } from '../ReactPopupSnippet'
 
 export const ReactPopupInstructions = () => {
@@ -11,19 +10,20 @@ export const ReactPopupInstructions = () => {
     <OrderedList spacing={4} pl={5}>
       <ListItem>
         <Stack spacing={4}>
-          <Text>Install the packages</Text>
-          <InstallReactPackageSnippet />
-        </Stack>
-      </ListItem>
-      <ListItem>
-        <Stack spacing={4}>
           <PopupSettings
             onUpdateSettings={(settings) =>
               setInputValue(settings.autoShowDelay)
             }
           />
+          <Text>Add this component to your project:</Text>
           <ReactPopupSnippet autoShowDelay={inputValue} />
         </Stack>
+      </ListItem>
+      <ListItem>
+        <Text>
+          Render <Code>{'<TypebotPopup />'}</Code> once, for example in your
+          main layout.
+        </Text>
       </ListItem>
     </OrderedList>
   )

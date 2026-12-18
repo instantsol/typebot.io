@@ -28,7 +28,8 @@
         "!.next/cache/**",
         "dist/**",
         "build/**",
-        "public/__ENV.js"
+        "public/__ENV.js",
+        "public/embed/**"
       ],
       "inputs": ["$TURBO_DEFAULT$", ".env"],
       "outputLogs": "new-only"

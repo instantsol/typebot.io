@@ -4,6 +4,7 @@ import prettier from 'prettier/standalone'
 import {
   parseApiHostValue,
   parseInitPopupCode,
+  scriptLoadErrorCode,
   typebotImportCode,
 } from '../../snippetParsers'
 import { CodeEditor } from '@/components/inputs/CodeEditor'
@@ -29,7 +30,7 @@ export const JavascriptPopupSnippet = ({ autoShowDelay }: Props) => {
 
 const createSnippet = (params: PopupProps): string => {
   const jsCode = parseInitPopupCode(params)
-  return `<script type="module">${typebotImportCode}
+  return `<script type="module" onerror="${scriptLoadErrorCode}">${typebotImportCode}
 
 ${jsCode}</script>`
 }

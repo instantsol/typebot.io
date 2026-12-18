@@ -33,6 +33,7 @@ import {
 import { saveClientLogsQuery } from '@/queries/saveClientLogsQuery'
 import { HTTPError } from 'ky'
 import { persist } from '@/utils/persist'
+import { reportError } from '@/utils/reportError'
 
 const autoScrollBottomToleranceScreenPercent = 0.6
 const bottomSpacerHeight = 128
@@ -60,6 +61,16 @@ const parseDynamicTheme = (
         : initialTheme.chat?.guestAvatar,
   },
 })
+
+// Proxies answer with HTML when the server is down
+const parseErrorBody = async (response: Response) => {
+  const body = await response.text()
+  try {
+    return JSON.parse(body)
+  } catch {
+    return body.slice(0, 500)
+  }
+}
 
 type Props = {
   initialChatReply: StartChatResponse
@@ -173,6 +184,9 @@ export const ConversationContainer = (props: Props) => {
     setIsSending(false)
     if (error) {
       setHasError(true)
+      reportError('continue-chat', error, {
+        status: error instanceof HTTPError ? error.response.status : undefined,
+      })
       const errorLogs = [
         {
           description: 'Failed to send the reply',
@@ -180,7 +194,7 @@ export const ConversationContainer = (props: Props) => {
             error instanceof HTTPError
               ? {
                   status: error.response.status,
-                  body: await error.response.json(),
+                  body: await parseErrorBody(error.response),
                 }
               : error,
           status: 'error',

@@ -1,59 +1,20 @@
-import { CodeEditor } from '@/components/inputs/CodeEditor'
-import { ExternalLinkIcon } from '@/components/icons'
-import {
-  OrderedList,
-  ListItem,
-  useColorModeValue,
-  Link,
-  Stack,
-  Text,
-  Code,
-} from '@chakra-ui/react'
+import { OrderedList, ListItem, Stack, Text, Code } from '@chakra-ui/react'
 import { useState } from 'react'
 import { PopupSettings } from '../../../settings/PopupSettings'
-import { parseInitPopupCode } from '../../../snippetParsers/popup'
-import { parseApiHostValue } from '../../../snippetParsers'
-import { isCloudProdInstance } from '@/helpers/isCloudProdInstance'
-import packageJson from '../../../../../../../../../../packages/embeds/js/package.json'
+import { JavascriptPopupSnippet } from '../../Javascript/JavascriptPopupSnippet'
+import { WordpressFooterInstructions } from './WordpressFooterInstructions'
+import { WordpressPluginWarning } from './WordpressPluginWarning'
 
-const typebotCloudLibraryVersion = '0.2'
-
-type Props = {
-  publicId: string
-  customDomain?: string
-}
-export const WordpressPopupInstructions = ({
-  publicId,
-  customDomain,
-}: Props) => {
+export const WordpressPopupInstructions = () => {
   const [autoShowDelay, setAutoShowDelay] = useState<number>()
-
-  const initCode = parseInitPopupCode({
-    typebot: publicId,
-    apiHost: parseApiHostValue(customDomain),
-    autoShowDelay,
-  })
 
   return (
     <OrderedList spacing={4} pl={5}>
       <ListItem>
-        Install{' '}
-        <Link
-          href="https://wordpress.org/plugins/typebot/"
-          isExternal
-          color={useColorModeValue('blue.500', 'blue.300')}
-        >
-          the official Typebot WordPress plugin
-          <ExternalLinkIcon mx="2px" />
-        </Link>
+        <WordpressPluginWarning />
       </ListItem>
       <ListItem>
-        Set <Code>Library version</Code> to{' '}
-        <Code>
-          {isCloudProdInstance()
-            ? typebotCloudLibraryVersion
-            : packageJson.version}
-        </Code>
+        <WordpressFooterInstructions />
       </ListItem>
       <ListItem>
         <Stack spacing={4}>
@@ -63,10 +24,9 @@ export const WordpressPopupInstructions = ({
             }
           />
           <Text>
-            You can now place the following code snippet in the Typebot panel in
-            your WordPress admin:
+            Paste the following code snippet in the <Code>Footer</Code> field:
           </Text>
-          <CodeEditor value={initCode} lang="javascript" isReadOnly />
+          <JavascriptPopupSnippet autoShowDelay={autoShowDelay} />
         </Stack>
       </ListItem>
     </OrderedList>
