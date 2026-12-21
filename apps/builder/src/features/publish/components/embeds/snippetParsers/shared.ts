@@ -4,7 +4,6 @@ import prettier from 'prettier/standalone'
 import { isDefined } from '@typebot.io/lib'
 import { Typebot } from '@typebot.io/schemas'
 import { isCloudProdInstance } from '@/helpers/isCloudProdInstance'
-import packageJson from '../../../../../../../../packages/embeds/js/package.json'
 import { env } from '@typebot.io/env'
 
 export const parseStringParam = (
@@ -42,14 +41,24 @@ export const parseReactBotProps = ({ typebot, apiHost }: BotProps) => {
   return `${typebotLine} ${apiHostLine}`
 }
 
-export const typebotImportCode = isCloudProdInstance()
-  ? `import Typebot from 'https://cdn.jsdelivr.net/npm/@typebot.io/js@0.3/dist/web.js'`
-  : `import Typebot from 'https://cdn.jsdelivr.net/npm/@typebot.io/js@${packageJson.version}/dist/web.js'`
+const viewerOrigin =
+  env.NEXT_PUBLIC_VIEWER_URL.at(1) ?? env.NEXT_PUBLIC_VIEWER_URL[0]
+
+// Served by the viewer (copy-embed script): this is our fork's bundle, the
+// package published on npm is the upstream one.
+export const typebotBundleUrl = `${viewerOrigin}/embed/v1/web.js`
+
+export const typebotImportCode = `import Typebot from '${typebotBundleUrl}'`
+
+// Runs when the bundle can't be loaded, so it can't rely on it.
+// No double quotes: it is also used as an HTML attribute.
+export const scriptLoadErrorCode = `fetch('${viewerOrigin}/api/embed-errors', { method: 'POST', mode: 'no-cors', body: JSON.stringify({ phase: 'script-load', page: location.origin + location.pathname }) })`
 
 export const parseInlineScript = (script: string) =>
   prettier.format(
     `const typebotInitScript = document.createElement("script");
   typebotInitScript.type = "module";
+  typebotInitScript.onerror = () => ${scriptLoadErrorCode};
   typebotInitScript.innerHTML = \`${script}\`;
   document.body.append(typebotInitScript);`,
     { parser: 'babel', plugins: [parserBabel] }

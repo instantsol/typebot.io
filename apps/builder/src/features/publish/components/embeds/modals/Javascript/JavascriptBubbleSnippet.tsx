@@ -3,6 +3,7 @@ import parserHtml from 'prettier/parser-html'
 import {
   parseApiHostValue,
   parseInitBubbleCode,
+  scriptLoadErrorCode,
   typebotImportCode,
 } from '../../snippetParsers'
 import { useTypebot } from '@/features/editor/providers/TypebotProvider'
@@ -15,7 +16,7 @@ export const JavascriptBubbleSnippet = ({ theme, previewMessage }: Props) => {
   const { typebot } = useTypebot()
 
   const snippet = prettier.format(
-    `<script type="module">${typebotImportCode}
+    `<script type="module" onerror="${scriptLoadErrorCode}">${typebotImportCode}
     
 ${parseInitBubbleCode({
   typebot: typebot?.publicId ?? '',

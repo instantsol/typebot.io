@@ -75,6 +75,18 @@ const nextConfig = {
     config.resolve.alias['isolated-vm'] = false
     return config
   },
+  async headers() {
+    return [
+      {
+        // Bundle loaded by the embed snippets, from the customers' websites
+        source: '/embed/:path*',
+        headers: [
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Cache-Control', value: 'public, max-age=300' },
+        ],
+      },
+    ]
+  },
   async redirects() {
     return [
       {

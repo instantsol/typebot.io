@@ -1,7 +1,6 @@
-import { ListItem, OrderedList, Stack, Text } from '@chakra-ui/react'
+import { Code, ListItem, OrderedList, Stack, Text } from '@chakra-ui/react'
 import { useState } from 'react'
 import { StandardSettings } from '../../../settings/StandardSettings'
-import { InstallReactPackageSnippet } from '../InstallReactPackageSnippet'
 import { ReactStandardSnippet } from '../ReactStandardSnippet'
 
 export const ReactStandardInstructions = () => {
@@ -17,19 +16,20 @@ export const ReactStandardInstructions = () => {
     <OrderedList spacing={4} pl={5}>
       <ListItem>
         <Stack spacing={4}>
-          <Text>Install the packages</Text>
-          <InstallReactPackageSnippet />
-        </Stack>
-      </ListItem>
-      <ListItem>
-        <Stack spacing={4}>
           <StandardSettings
             onUpdateWindowSettings={(settings) =>
               setInputValues({ ...settings })
             }
           />
+          <Text>Add this component to your project:</Text>
           <ReactStandardSnippet {...inputValues} />
         </Stack>
+      </ListItem>
+      <ListItem>
+        <Text>
+          Render <Code>{'<TypebotStandard />'}</Code> where the chat should
+          appear.
+        </Text>
       </ListItem>
     </OrderedList>
   )

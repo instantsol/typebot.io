@@ -8,7 +8,6 @@ export const WordpressModal = ({
   isOpen,
   onClose,
   isPublished,
-  publicId,
 }: ModalProps) => {
   const [selectedEmbedType, setSelectedEmbedType] = useState<
     'standard' | 'popup' | 'bubble' | undefined
@@ -23,7 +22,7 @@ export const WordpressModal = ({
       selectedEmbedType={selectedEmbedType}
     >
       {isDefined(selectedEmbedType) && (
-        <WordpressInstructions type={selectedEmbedType} publicId={publicId} />
+        <WordpressInstructions type={selectedEmbedType} />
       )}
     </EmbedModal>
   )

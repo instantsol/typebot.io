@@ -14,7 +14,12 @@ const extensions = ['.ts', '.tsx']
 
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'))
 const packageVersion = packageJson.version
-const preamble = `// v${packageVersion}`
+// package.json keeps the upstream version: the build time tells our builds apart.
+const embedVersion = `${packageVersion}-kwik.${new Date()
+  .toISOString()
+  .slice(0, 16)
+  .replace(/\D/g, '')}`
+const preamble = `// v${embedVersion}`
 
 const indexConfig = {
   input: './src/index.ts',
@@ -50,6 +55,7 @@ const indexConfig = {
     }),
     replace({
       'process.env.NODE_ENV': JSON.stringify('production'),
+      __EMBED_VERSION__: JSON.stringify(embedVersion),
       preventAssignment: true,
     }),
   ],
@@ -63,6 +69,8 @@ const configs = [
     output: {
       file: 'dist/web.js',
       format: 'es',
+      // Private: lets us read reported stacks, never copied to the viewer
+      sourcemap: 'hidden',
     },
   },
 ]

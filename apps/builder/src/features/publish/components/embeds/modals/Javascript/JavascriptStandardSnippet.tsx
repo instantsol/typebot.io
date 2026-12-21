@@ -3,6 +3,7 @@ import prettier from 'prettier/standalone'
 import {
   parseApiHostValue,
   parseInitStandardCode,
+  scriptLoadErrorCode,
   typebotImportCode,
 } from '../../snippetParsers'
 import { useTypebot } from '@/features/editor/providers/TypebotProvider'
@@ -36,7 +37,7 @@ export const parseStandardHeadCode = (
   customDomain?: string | null
 ) =>
   prettier.format(
-    `<script type="module">${typebotImportCode};
+    `<script type="module" onerror="${scriptLoadErrorCode}">${typebotImportCode};
 
 ${parseInitStandardCode({
   typebot: publicId ?? '',
