@@ -14,9 +14,9 @@ export const showAnimationDuration = 400
 
 export const mediaLoadingFallbackTimeout = 5000
 
-let typingTimeout: NodeJS.Timeout
-
 export const ImageBubble = (props: Props) => {
+  // One per bubble: a shared one is cleared by any other bubble's cleanup
+  let typingTimeout: NodeJS.Timeout | undefined
   let ref: HTMLDivElement | undefined
   let image: HTMLImageElement | undefined
   const [isTyping, setIsTyping] = createSignal(

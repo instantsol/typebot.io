@@ -15,7 +15,8 @@ import type {
   VideoBubbleBlock,
 } from '@typebot.io/schemas'
 import { BubbleBlockType } from '@typebot.io/schemas/features/blocks/bubbles/constants'
-import { Match, Switch } from 'solid-js'
+import { Match, onMount, Switch } from 'solid-js'
+import { reportError } from '@/utils/reportError'
 
 type Props = {
   message: ChatMessage
@@ -26,7 +27,14 @@ type Props = {
 }
 
 export const HostBubble = (props: Props) => (
-  <Switch>
+  <Switch
+    fallback={
+      <UnknownBubble
+        type={props.message?.type}
+        onTransitionEnd={props.onTransitionEnd}
+      />
+    }
+  >
     <Match when={props.message.type === BubbleBlockType.TEXT}>
       <TextBubble
         content={props.message.content as TextBubbleBlock['content']}
@@ -69,3 +77,19 @@ export const HostBubble = (props: Props) => (
     </Match>
   </Switch>
 )
+
+// Skips a message type this bundle can't display: otherwise the messages
+// after it and the input never show up
+const UnknownBubble = (props: {
+  type: unknown
+  onTransitionEnd?: (ref?: HTMLDivElement) => void
+}) => {
+  onMount(() => {
+    reportError(
+      'render',
+      new Error(`Unsupported message type: ${String(props.type).slice(0, 50)}`)
+    )
+    props.onTransitionEnd?.()
+  })
+  return null
+}

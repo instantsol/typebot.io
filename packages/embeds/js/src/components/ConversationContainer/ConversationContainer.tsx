@@ -95,6 +95,7 @@ export const ConversationContainer = (props: Props) => {
     {
       key: `typebot-${props.context.typebot.id}-chatChunks`,
       storage: props.context.storage,
+      isValid: isValidChatChunks,
       onRecovered: () => {
         setTimeout(() => {
           chatContainer?.scrollTo(0, chatContainer.scrollHeight)
@@ -109,16 +110,30 @@ export const ConversationContainer = (props: Props) => {
   const [isSending, setIsSending] = createSignal(false)
   const [blockedPopupUrl, setBlockedPopupUrl] = createSignal<string>()
   const [hasError, setHasError] = createSignal(false)
+  const [asyncError, setAsyncError] = createSignal<unknown>()
+
+  // Thrown during render so that the ErrorBoundary shows "Restart chat".
+  // In the builder's preview an empty flow is expected while it's being built
+  if (!props.context.isPreview && isEmptyConversation(chatChunks()))
+    throw new Error('Nothing to display: no messages, no input and no actions')
+
+  // The ErrorBoundary only catches errors thrown while rendering
+  createEffect(() => {
+    const error = asyncError()
+    if (error) throw error
+  })
 
   onMount(() => {
     ;(async () => {
       const initialChunk = chatChunks()[0]
-      if (!initialChunk.clientSideActions) return
+      if (!initialChunk?.clientSideActions) return
       const actionsBeforeFirstBubble = initialChunk.clientSideActions.filter(
         (action) => isNotDefined(action.lastBubbleBlockId)
       )
       await processClientSideActions(actionsBeforeFirstBubble)
-    })()
+    })().catch((error) =>
+      setAsyncError(() => error ?? new Error('Unknown error'))
+    )
   })
 
   const streamMessage = ({ id, message }: { id: string; message: string }) => {
@@ -384,6 +399,25 @@ export const ConversationContainer = (props: Props) => {
     </div>
   )
 }
+
+const isValidChatChunks = (value: unknown) =>
+  Array.isArray(value) &&
+  value.length > 0 &&
+  value.every(
+    (chunk) =>
+      typeof chunk === 'object' &&
+      chunk !== null &&
+      Array.isArray(chunk.messages)
+  )
+
+const isEmptyConversation = (chunks: ChatChunkType[]) =>
+  chunks.every(
+    (chunk) =>
+      (chunk.messages ?? []).length === 0 &&
+      !chunk.input &&
+      !chunk.streamingMessageId &&
+      (chunk.clientSideActions ?? []).length === 0
+  )
 
 const BottomSpacer = () => (
   <div

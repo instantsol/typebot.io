@@ -27,6 +27,10 @@ type Props = {
   sessionId?: string
 }
 
+// Without it a server that never answers leaves an empty window forever.
+// ivci can take ~20s when resuming a chat
+export const startChatTimeout = 30_000
+
 export async function startChatQuery({
   typebot,
   isPreview,
@@ -131,7 +135,7 @@ export async function startChatQuery({
           StartChatInput,
           'publicId' | 'textBubbleContentFormat'
         >,
-        timeout: false,
+        timeout: startChatTimeout,
       }
     )
 

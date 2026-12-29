@@ -12,11 +12,11 @@ type Props = {
   onCompleted?: (data?: string) => void
 }
 
-let typingTimeout: NodeJS.Timeout
-
 export const showAnimationDuration = 400
 
 export const EmbedBubble = (props: Props) => {
+  // One per bubble: a shared one is cleared by any other bubble's cleanup
+  let typingTimeout: NodeJS.Timeout | undefined
   let ref: HTMLDivElement | undefined
   const [isTyping, setIsTyping] = createSignal(
     props.onTransitionEnd ? true : false

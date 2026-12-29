@@ -19,9 +19,10 @@ type Props = {
 }
 
 export const showAnimationDuration = 400
-let typingTimeout: NodeJS.Timeout
 
 export const VideoBubble = (props: Props) => {
+  // One per bubble: a shared one is cleared by any other bubble's cleanup
+  let typingTimeout: NodeJS.Timeout | undefined
   let ref: HTMLDivElement | undefined
   const [isTyping, setIsTyping] = createSignal(
     props.onTransitionEnd ? true : false

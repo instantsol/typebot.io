@@ -15,6 +15,7 @@ import { setIsMobile } from '@/utils/isMobileSignal'
 import { BotContext, OutgoingLog } from '@/types'
 import { ErrorMessage } from './ErrorMessage'
 import { CrashMessage } from './CrashMessage'
+import { Spinner } from './Spinner'
 import {
   installGlobalErrorHandlers,
   reportError,
@@ -82,8 +83,12 @@ export const Bot = (props: BotProps & { class?: string }) => {
   const [isInitialized, setIsInitialized] = createSignal(false)
   const [error, setError] = createSignal<Error | undefined>()
   const [hasCrashed, setHasCrashed] = createSignal(false)
+  const [retryMessage, setRetryMessage] = createSignal<string>()
+  // A slow reply from an attempt the visitor already retried is ignored
+  let startAttempt = 0
 
   const initializeBot = async () => {
+    const attempt = ++startAttempt
     if (props.font) injectFont(props.font)
     setIsInitialized(true)
     const urlParams = new URLSearchParams(location.search)
@@ -117,6 +122,7 @@ export const Bot = (props: BotProps & { class?: string }) => {
       startFrom: props.startFrom,
       sessionId: props.sessionId,
     })
+    if (attempt !== startAttempt) return
     if (error)
       reportError('start-chat', error, {
         status: error instanceof HTTPError ? error.response.status : undefined,
@@ -156,9 +162,9 @@ export const Bot = (props: BotProps & { class?: string }) => {
             })
           )
         }
-      }
-      return setError(
-        new Error('Error! Could not reach server. Check your connection.')
+      } else reportError('start-chat', new Error('startChat returned no data'))
+      return setRetryMessage(
+        'Error! Could not reach server. Check your connection.'
       )
     }
 
@@ -215,6 +221,7 @@ export const Bot = (props: BotProps & { class?: string }) => {
       removeResultFromStorage(props.typebot)
     setInitialChatReply(undefined)
     setError(undefined)
+    setRetryMessage(undefined)
     setHasCrashed(false)
     setIsInitialized(false)
   }
@@ -250,6 +257,28 @@ export const Bot = (props: BotProps & { class?: string }) => {
       </Show>
       <Show when={hasCrashed()}>
         <CrashMessage onRestart={restartBot} />
+      </Show>
+      <Show when={retryMessage()} keyed>
+        {(message) => (
+          <CrashMessage
+            message={message}
+            buttonLabel="Retry"
+            onRestart={restartBot}
+          />
+        )}
+      </Show>
+      <Show
+        when={
+          isInitialized() &&
+          !initialChatReply() &&
+          !error() &&
+          !retryMessage() &&
+          !hasCrashed()
+        }
+      >
+        <div class="h-full w-full flex justify-center items-center">
+          <Spinner style={{ color: '#9CA3AF' }} />
+        </div>
       </Show>
       <ErrorBoundary
         fallback={(error, reset) => {

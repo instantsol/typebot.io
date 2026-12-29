@@ -12,6 +12,8 @@ type Params = {
   key: string
   storage: 'local' | 'session' | undefined
   onRecovered?: () => void
+  // A saved value that fails it is discarded instead of crashing the chat
+  isValid?: (value: unknown) => boolean
 }
 
 export function persist<T>(
@@ -37,17 +39,24 @@ export function persist<T>(
   const init = storage.getItem(params.key)
   const set =
     typeof signal[0] === 'function'
-      ? (data: string) => (signal[1] as any)(() => deserialize(data))
-      : (data: string) => (signal[1] as any)(reconcile(deserialize(data)))
+      ? (data: T) => (signal[1] as any)(() => data)
+      : (data: T) => (signal[1] as any)(reconcile(data))
 
   if (init) {
     try {
-      set(init)
+      const data = deserialize(init)
+      if (params.isValid && !params.isValid(data))
+        throw new Error('Saved chat has an unexpected shape')
+      set(data)
       setIsRecovered(true)
       params.onRecovered?.()
     } catch (error) {
       reportError('storage', error)
-      storage.removeItem(params.key)
+      try {
+        storage.removeItem(params.key)
+      } catch {
+        /* empty */
+      }
     }
   }
 

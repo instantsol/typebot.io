@@ -13,9 +13,9 @@ type Props = {
 const showAnimationDuration = 400
 const typingDuration = 100
 
-let typingTimeout: NodeJS.Timeout
-
 export const AudioBubble = (props: Props) => {
+  // One per bubble: a shared one is cleared by any other bubble's cleanup
+  let typingTimeout: NodeJS.Timeout | undefined
   let isPlayed = false
   let ref: HTMLDivElement | undefined
   let audioElement: HTMLAudioElement | undefined
