@@ -1,4 +1,5 @@
 import { Button } from './Button'
+import { statusScreenStyle } from '@/utils/statusScreenStyle'
 
 type Props = {
   message?: string
@@ -7,9 +8,12 @@ type Props = {
 }
 
 export const CrashMessage = (props: Props) => (
-  <div class="h-full w-full flex justify-center items-center flex-col gap-4 p-4">
+  <div
+    class="h-full w-full flex justify-center items-center flex-col gap-4 p-4"
+    style={statusScreenStyle}
+  >
     <p class="text-center">
-      {props.message ?? 'Something went wrong while displaying this chat.'}
+      {props.message ?? 'Ocorreu um erro ao exibir este chat.'}
     </p>
     <Button
       type="button"
@@ -21,7 +25,7 @@ export const CrashMessage = (props: Props) => (
       }}
       onClick={() => props.onRestart()}
     >
-      {props.buttonLabel ?? 'Restart chat'}
+      {props.buttonLabel ?? 'Reiniciar chat'}
     </Button>
   </div>
 )

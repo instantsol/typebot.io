@@ -1,5 +1,6 @@
 import { stringifyError } from '@typebot.io/lib/stringifyError'
 import type { ChatLog, ScriptToExecute } from '@typebot.io/schemas'
+import { reportError } from '@/utils/reportError'
 
 // eslint-disable-next-line @typescript-eslint/no-empty-function
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor
@@ -15,6 +16,8 @@ export const executeScript = async ({
     )
     await func(...args.map((arg) => arg.value))
   } catch (err) {
+    // Usually the bot's own code: logged, never emailed
+    reportError('script', err)
     return {
       logs: [
         {
@@ -46,5 +49,6 @@ export const executeCode = async ({
     await func(...Object.keys(args).map((key) => args[key]))
   } catch (err) {
     console.warn('Script threw an error:', err)
+    reportError('script', err)
   }
 }

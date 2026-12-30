@@ -3,6 +3,10 @@ import { isNotEmpty } from '@typebot.io/lib'
 import { ContinueChatResponse, Message } from '@typebot.io/schemas'
 import ky from 'ky'
 
+// Without it a reply that never comes back leaves the typing dots forever.
+// Long on purpose: webhooks and AI answers can take a while
+export const continueChatTimeout = 120_000
+
 export const continueChatQuery = async ({
   apiHost,
   message,
@@ -22,7 +26,7 @@ export const continueChatQuery = async ({
           json: {
             message,
           },
-          timeout: false,
+          timeout: continueChatTimeout,
         }
       )
       .json<ContinueChatResponse>()

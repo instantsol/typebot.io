@@ -16,6 +16,7 @@ import { BotContext, OutgoingLog } from '@/types'
 import { ErrorMessage } from './ErrorMessage'
 import { CrashMessage } from './CrashMessage'
 import { Spinner } from './Spinner'
+import { statusScreenStyle } from '@/utils/statusScreenStyle'
 import {
   installGlobalErrorHandlers,
   reportError,
@@ -130,7 +131,7 @@ export const Bot = (props: BotProps & { class?: string }) => {
     if (error instanceof HTTPError) {
       if (isPreview) {
         return setError(
-          new Error(`An error occurred while loading the bot.`, {
+          new Error(`Ocorreu um erro ao carregar o bot.`, {
             cause: {
               status: error.response.status,
               body: await error.response.json(),
@@ -139,12 +140,12 @@ export const Bot = (props: BotProps & { class?: string }) => {
         )
       }
       if (error.response.status === 400 || error.response.status === 403)
-        return setError(new Error('This bot is now closed.'))
+        return setError(new Error('Este bot não está mais disponível.'))
       if (error.response.status === 404)
-        return setError(new Error("The bot you're looking for doesn't exist."))
+        return setError(new Error('O bot que você está procurando não existe.'))
       return setError(
         new Error(
-          `Error! Couldn't initiate the chat. (${error.response.statusText})`
+          `Erro! Não foi possível iniciar o chat. (${error.response.statusText})`
         )
       )
     }
@@ -157,14 +158,17 @@ export const Bot = (props: BotProps & { class?: string }) => {
       if (error) {
         if (isPreview) {
           return setError(
-            new Error(`Error! Could not reach server. Check your connection.`, {
-              cause: error,
-            })
+            new Error(
+              `Erro! Não foi possível conectar ao servidor. Verifique sua conexão.`,
+              {
+                cause: error,
+              }
+            )
           )
         }
       } else reportError('start-chat', new Error('startChat returned no data'))
       return setRetryMessage(
-        'Error! Could not reach server. Check your connection.'
+        'Erro! Não foi possível conectar ao servidor. Verifique sua conexão.'
       )
     }
 
@@ -262,7 +266,7 @@ export const Bot = (props: BotProps & { class?: string }) => {
         {(message) => (
           <CrashMessage
             message={message}
-            buttonLabel="Retry"
+            buttonLabel="Tentar novamente"
             onRestart={restartBot}
           />
         )}
@@ -276,7 +280,10 @@ export const Bot = (props: BotProps & { class?: string }) => {
           !hasCrashed()
         }
       >
-        <div class="h-full w-full flex justify-center items-center">
+        <div
+          class="h-full w-full flex justify-center items-center"
+          style={statusScreenStyle}
+        >
           <Spinner style={{ color: '#9CA3AF' }} />
         </div>
       </Show>

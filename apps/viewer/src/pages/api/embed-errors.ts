@@ -23,6 +23,7 @@ const reportSchema = z.object({
     'continue-chat',
     'uncaught',
     'csp',
+    'script',
   ]),
   name: truncated(100),
   message: truncated(500),
@@ -56,10 +57,13 @@ const log = (data: Record<string, unknown>) =>
 
 type Report = z.infer<typeof reportSchema>
 
-// Only in the log: failed replies are already emailed through the client logs,
-// and closed or unknown bots are not failures
-const shouldSkipEmail = ({ phase, status }: Report) =>
-  phase === 'continue-chat' ||
+// Only in the log: failed replies are already emailed through the client logs
+// (except timeouts: the server that didn't answer may not get those either),
+// closed or unknown bots are not failures, and script errors come from the
+// bots' own code
+const shouldSkipEmail = ({ phase, status, name }: Report) =>
+  phase === 'script' ||
+  (phase === 'continue-chat' && name !== 'TimeoutError') ||
   (phase === 'start-chat' && [400, 403, 404].includes(status ?? 0))
 
 const notifyKwikCi = (report: Report & { browser?: string }) => {

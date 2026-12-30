@@ -12,6 +12,7 @@ type Phase =
   | 'continue-chat'
   | 'uncaught'
   | 'csp'
+  | 'script'
 
 type Context = {
   apiHost?: string
